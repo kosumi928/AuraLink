@@ -1,32 +1,31 @@
 {
   "name": "AuraLink",
   "display_name": "AuraLink — PC ↔ iPhone 監控與傳輸中心",
-  "version": "1.5.0",
-  "build": 6,
+  "version": "1.5.1",
+  "build": 7,
   "updated_at": "2026-12-03",
   "changelog": [
+    {
+      "version": "1.5.1",
+      "date": "2026-12-03",
+      "notes": [
+        "修復重大穩定性 Bug：解決開機自動啟動遠端通道時若重複觸發啟動導致的執行緒鎖死（Deadlock）造成網頁與手機連線逾時問題",
+        "優化效能與回應速度：將網路介面查詢、Wake-on-LAN 偵測（新增 60 秒快取）、程式排行與使用統計移至背景執行緒，確保伺服器長時間常駐絕不卡頓"
+      ]
+    },
     {
       "version": "1.5.0",
       "date": "2026-12-03",
       "notes": [
-        "打包為獨立 Windows 軟體「AuraLink.exe」：免裝 Python，雙擊即常駐 Windows 右下角系統匣（就像 Steam / Discord / G HUB）",
-        "開機自動啟動改為直接註冊 AuraLink.exe，開機自動常駐系統匣並自動建立遠端加密連線",
-        "支援可攜式與本機設定自動偵測，並直接附掛於 GitHub Releases 供其他使用者一鍵下載執行"
+        "打包為獨立 Windows 軟體「AuraLink.exe」：免裝 Python，雙擊即常駐 Windows 右下角系統匣",
+        "開機自動啟動改為直接註冊 AuraLink.exe，開機自動常駐系統匣並自動建立遠端加密連線"
       ]
     },
     {
       "version": "1.4.0",
       "date": "2026-12-03",
       "notes": [
-        "新增無黑框背景系統匣模式、開機自動背景啟動、開機自動連線與斷線／睡眠喚醒自動重連",
-        "新增遠端待機（Away Standby）、喚醒螢幕、Wake-on-LAN MAC 顯示與開機自動推播新網址"
-      ]
-    },
-    {
-      "version": "1.3.0",
-      "date": "2026-12-03",
-      "notes": [
-        "修復「關閉螢幕」與「電腦睡眠」，新增「電腦關機（10 秒倒數）」、「重新開機」與「取消關機」"
+        "新增無黑框背景系統匣模式、開機自動背景啟動、遠端待機（Away Standby）與 Wake-on-LAN"
       ]
     }
   ]

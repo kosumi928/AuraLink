@@ -3,6 +3,7 @@ from __future__ import annotations
 import socket
 import subprocess
 import sys
+import time
 import winreg
 from pathlib import Path
 from typing import Any
@@ -14,6 +15,9 @@ from .config import BASE_DIR, IS_FROZEN
 RUN_KEY_PATH = r"Software\Microsoft\Windows\CurrentVersion\Run"
 APP_REG_NAME = "AuraLinkPCBridge"
 CREATE_NO_WINDOW = 0x08000000
+
+_wol_cache: dict[str, Any] | None = None
+_wol_cache_ts: float = 0.0
 
 
 def get_startup_command() -> str:
@@ -56,7 +60,12 @@ def set_autostart(enabled: bool) -> dict[str, Any]:
 
 
 def get_wol_info() -> dict[str, Any]:
-    """Return primary network adapter MAC addresses and Wake-on-LAN readiness."""
+    """Return primary network adapter MAC addresses and Wake-on-LAN readiness (cached 60s)."""
+    global _wol_cache, _wol_cache_ts
+    now = time.monotonic()
+    if _wol_cache is not None and (now - _wol_cache_ts) < 60.0:
+        return _wol_cache
+
     adapters: list[dict[str, str]] = []
     stats = psutil.net_if_stats()
     addrs = psutil.net_if_addrs()
@@ -95,8 +104,11 @@ def get_wol_info() -> dict[str, Any]:
     except Exception:
         pass
 
-    return {
+    result = {
         "adapters": adapters,
         "primary_mac": adapters[0]["mac"] if adapters else "",
         "wake_armed_devices": wake_armed[:8],
     }
+    _wol_cache = result
+    _wol_cache_ts = now
+    return result

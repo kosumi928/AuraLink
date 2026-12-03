@@ -2,7 +2,7 @@
 
 > 一套專為 **Windows 電腦與 iPhone** 打造的開源本機自託管工具。採用 **iOS 18 Liquid Glass 設計風格** 與 **PWA 無限更新架構** —— 無需 Apple 開發者年費、無 7 天側載過期限制，掃描 QR Code 即可連線使用！
 
-![Version](https://img.shields.io/badge/version-1.5.0-0a84ff?style=flat-square)
+![Version](https://img.shields.io/badge/version-1.5.1-0a84ff?style=flat-square)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20%E2%86%94%20iPhone%20iOS-30d158?style=flat-square)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-5e5ce6?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-gray?style=flat-square)

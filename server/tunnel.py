@@ -66,7 +66,7 @@ def _push_url_notification(url: str) -> None:
 
 class CloudflareTunnelManager:
     def __init__(self) -> None:
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
         self._proc: subprocess.Popen[str] | None = None
         self._status: str = "stopped"  # stopped | downloading | starting | running | reconnecting | error
         self._public_url: str | None = None
@@ -84,31 +84,37 @@ class CloudflareTunnelManager:
             return Path(in_path)
         return None
 
+    def _snapshot_unlocked(self) -> dict[str, Any]:
+        return {
+            "status": self._status,
+            "public_url": self._public_url,
+            "error": self._error,
+            "installed": self._find_binary() is not None,
+            "auto_start": config.auto_start_tunnel,
+            "has_fixed_token": bool(config.tunnel_token),
+            "recent_logs": self._logs[-8:],
+        }
+
     def get_status(self) -> dict[str, Any]:
         with self._lock:
-            return {
-                "status": self._status,
-                "public_url": self._public_url,
-                "error": self._error,
-                "installed": self._find_binary() is not None,
-                "auto_start": config.auto_start_tunnel,
-                "has_fixed_token": bool(config.tunnel_token),
-                "recent_logs": self._logs[-8:],
-            }
+            return self._snapshot_unlocked()
 
     def start(self) -> dict[str, Any]:
+        should_spawn = False
         with self._lock:
             self._desired_running = True
-            if self._worker_running:
-                return self.get_status()
-            self._worker_running = True
-            self._status = "starting"
-            self._error = None
-            self._public_url = None
-            self._logs = []
+            if not self._worker_running:
+                self._worker_running = True
+                self._status = "starting"
+                self._error = None
+                self._public_url = None
+                self._logs = []
+                should_spawn = True
+            snap = self._snapshot_unlocked()
 
-        threading.Thread(target=self._supervise_loop, daemon=True, name="CloudflareTunnelWatchdog").start()
-        return self.get_status()
+        if should_spawn:
+            threading.Thread(target=self._supervise_loop, daemon=True, name="CloudflareTunnelWatchdog").start()
+        return snap
 
     def _ensure_binary(self) -> Path | None:
         binary = self._find_binary()

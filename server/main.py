@@ -250,11 +250,12 @@ async def api_auth_logout() -> JSONResponse:
 
 @app.get("/api/host/info")
 async def api_host_info(request: Request, _: None = Depends(require_localhost)) -> dict[str, Any]:
-    ips = get_lan_ips()
+    ips = await asyncio.to_thread(get_lan_ips)
     primary_ip = ips[0]
     lan_url = f"http://{primary_ip}:{config.port}"
     tunnel = tunnel_manager.get_status()
     active_url = tunnel["public_url"] if tunnel["status"] == "running" and tunnel["public_url"] else lan_url
+    wol = await asyncio.to_thread(get_wol_info)
     return {
         "device_name": config.device_name,
         "port": config.port,
@@ -273,7 +274,7 @@ async def api_host_info(request: Request, _: None = Depends(require_localhost)) 
         "auto_start_tunnel": config.auto_start_tunnel,
         "notify_webhook_url": config.notify_webhook_url,
         "has_tunnel_token": bool(config.tunnel_token),
-        "wol": get_wol_info(),
+        "wol": wol,
     }
 
 
@@ -382,7 +383,8 @@ async def api_system_processes(
     limit: int = Query(15, ge=5, le=40),
     _: dict[str, Any] = Depends(require_auth),
 ) -> dict[str, Any]:
-    return {"processes": monitor.get_top_processes(sort_by=sort_by, limit=limit)}
+    procs = await asyncio.to_thread(monitor.get_top_processes, sort_by, limit)
+    return {"processes": procs}
 
 
 @app.get("/api/usage/daily")
@@ -390,7 +392,7 @@ async def api_usage_daily(
     day: str | None = Query(None),
     _: dict[str, Any] = Depends(require_auth),
 ) -> dict[str, Any]:
-    return usage_tracker.get_daily_report(day)
+    return await asyncio.to_thread(usage_tracker.get_daily_report, day)
 
 
 @app.websocket("/ws/telemetry")
