@@ -1,33 +1,32 @@
 {
   "name": "AuraLink",
   "display_name": "AuraLink — PC ↔ iPhone 監控與傳輸中心",
-  "version": "1.4.0",
-  "build": 5,
+  "version": "1.5.0",
+  "build": 6,
   "updated_at": "2026-12-03",
   "changelog": [
+    {
+      "version": "1.5.0",
+      "date": "2026-12-03",
+      "notes": [
+        "打包為獨立 Windows 軟體「AuraLink.exe」：免裝 Python，雙擊即常駐 Windows 右下角系統匣（就像 Steam / Discord / G HUB）",
+        "開機自動啟動改為直接註冊 AuraLink.exe，開機自動常駐系統匣並自動建立遠端加密連線",
+        "支援可攜式與本機設定自動偵測，並直接附掛於 GitHub Releases 供其他使用者一鍵下載執行"
+      ]
+    },
     {
       "version": "1.4.0",
       "date": "2026-12-03",
       "notes": [
-        "新增無黑框背景常駐模式（Windows 右下角系統匣圖示），點擊右鍵即可開控制台、複製遠端網址、重連通道或切換開機自動啟動",
-        "新增「開機自動背景啟動」與「開機自動建立遠端連線」並內建斷線／睡眠喚醒自動重連看門狗",
-        "新增「遠端待機（Away Standby）」與「喚醒螢幕」：鎖定並熄滅螢幕同時保持網路連線，外出隨時可從 iPhone 喚醒或遠端重啟電腦",
-        "新增 Wake-on-LAN（網路喚醒）MAC 位址顯示與 enable_wol.bat 一鍵設定工具，以及開機自動推播新網址（支援 ntfy.sh / Discord Webhook）"
+        "新增無黑框背景系統匣模式、開機自動背景啟動、開機自動連線與斷線／睡眠喚醒自動重連",
+        "新增遠端待機（Away Standby）、喚醒螢幕、Wake-on-LAN MAC 顯示與開機自動推播新網址"
       ]
     },
     {
       "version": "1.3.0",
       "date": "2026-12-03",
       "notes": [
-        "修復「關閉螢幕」與「電腦睡眠」（自動申請 SeShutdownPrivilege 電源權限）",
-        "新增「電腦關機（10 秒倒數）」、「重新開機」與即時「取消關機」按鈕"
-      ]
-    },
-    {
-      "version": "1.2.0",
-      "date": "2026-12-03",
-      "notes": [
-        "全面升級為 iOS 18 Liquid Glass 蘋果質感介面與靈動島／HUD／微音效回饋"
+        "修復「關閉螢幕」與「電腦睡眠」，新增「電腦關機（10 秒倒數）」、「重新開機」與「取消關機」"
       ]
     }
   ]

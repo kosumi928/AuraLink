@@ -2,13 +2,14 @@ from __future__ import annotations
 
 import socket
 import subprocess
+import sys
 import winreg
 from pathlib import Path
 from typing import Any
 
 import psutil
 
-from .config import BASE_DIR
+from .config import BASE_DIR, IS_FROZEN
 
 RUN_KEY_PATH = r"Software\Microsoft\Windows\CurrentVersion\Run"
 APP_REG_NAME = "AuraLinkPCBridge"
@@ -16,6 +17,11 @@ CREATE_NO_WINDOW = 0x08000000
 
 
 def get_startup_command() -> str:
+    if IS_FROZEN:
+        return f'"{Path(sys.executable).resolve()}" --autostart'
+    exe_candidate = BASE_DIR / "AuraLink.exe"
+    if exe_candidate.exists():
+        return f'"{exe_candidate}" --autostart'
     pythonw = BASE_DIR / ".venv" / "Scripts" / "pythonw.exe"
     tray_script = BASE_DIR / "tray_app.py"
     return f'"{pythonw}" "{tray_script}" --autostart'
@@ -25,7 +31,8 @@ def is_autostart_enabled() -> bool:
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY_PATH, 0, winreg.KEY_READ) as key:
             val, _ = winreg.QueryValueEx(key, APP_REG_NAME)
-            return bool(val and "tray_app.py" in str(val))
+            s = str(val).lower()
+            return bool(val and ("auralink.exe" in s or "tray_app.py" in s))
     except FileNotFoundError:
         return False
     except OSError:

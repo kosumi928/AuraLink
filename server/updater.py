@@ -9,7 +9,7 @@ import time
 from datetime import date
 from typing import Any
 
-from .config import BASE_DIR, VERSION_FILE, config
+from .config import BASE_DIR, IS_FROZEN, VERSION_FILE, config
 
 CREATE_NO_WINDOW = 0x08000000
 
@@ -122,12 +122,17 @@ def pull_git_update() -> dict[str, Any]:
 
 
 def trigger_server_restart() -> None:
-    """Spawn a fresh background tray instance and exit current process cleanly."""
+    """Spawn a fresh background tray/exe instance and exit current process cleanly."""
     def _restart() -> None:
         time.sleep(0.8)
+        exe_candidate = BASE_DIR / "AuraLink.exe"
         pythonw = BASE_DIR / ".venv" / "Scripts" / "pythonw.exe"
         tray_script = BASE_DIR / "tray_app.py"
-        if pythonw.exists() and tray_script.exists():
+        if IS_FROZEN:
+            args = [str(sys.executable), "--autostart"]
+        elif exe_candidate.exists():
+            args = [str(exe_candidate), "--autostart"]
+        elif pythonw.exists() and tray_script.exists():
             args = [str(pythonw), str(tray_script), "--autostart"]
         else:
             args = [sys.executable, "-m", "uvicorn", "server.main:app", "--host", "0.0.0.0", "--port", str(config.port)]

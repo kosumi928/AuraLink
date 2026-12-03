@@ -10,6 +10,12 @@ data/
 # Auto-downloaded binaries (cloudflared.exe)
 bin/
 
+# PyInstaller build artifacts (AuraLink.exe is distributed via GitHub Releases)
+build/
+dist/
+*.spec
+AuraLink.exe
+
 # OS & Editor files
 .DS_Store
 Thumbs.db

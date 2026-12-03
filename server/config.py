@@ -5,15 +5,35 @@ import json
 import os
 import secrets
 import socket
+import sys
 from pathlib import Path
 from typing import Any
 
-BASE_DIR = Path(__file__).resolve().parent.parent
-DATA_DIR = BASE_DIR / "data"
-BIN_DIR = BASE_DIR / "bin"
-WEB_DIR = BASE_DIR / "web"
+IS_FROZEN = getattr(sys, "frozen", False)
+BUNDLE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent)) if IS_FROZEN else Path(__file__).resolve().parent.parent
+BASE_DIR = Path(sys.executable).resolve().parent if IS_FROZEN else Path(__file__).resolve().parent.parent
+
+
+def _resolve_writable_root() -> Path:
+    test_dir = BASE_DIR / "data"
+    try:
+        test_dir.mkdir(parents=True, exist_ok=True)
+        probe = test_dir / ".write_test"
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink(missing_ok=True)
+        return BASE_DIR
+    except OSError:
+        fallback = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "AuraLink"
+        fallback.mkdir(parents=True, exist_ok=True)
+        return fallback
+
+
+RUNTIME_DIR = _resolve_writable_root()
+DATA_DIR = RUNTIME_DIR / "data"
+BIN_DIR = RUNTIME_DIR / "bin"
+WEB_DIR = (BASE_DIR / "web") if (BASE_DIR / "web").exists() else (BUNDLE_DIR / "web")
 CONFIG_FILE = DATA_DIR / "config.json"
-VERSION_FILE = BASE_DIR / "version.json"
+VERSION_FILE = (BASE_DIR / "version.json") if (BASE_DIR / "version.json").exists() else (BUNDLE_DIR / "version.json")
 USAGE_DB_FILE = DATA_DIR / "usage.db"
 
 DATA_DIR.mkdir(parents=True, exist_ok=True)

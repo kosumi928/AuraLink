@@ -58,5 +58,11 @@ def make_icon(size: int) -> Image.Image:
 if __name__ == "__main__":
     make_icon(180).save(WEB_DIR / "apple-touch-icon.png")
     make_icon(192).save(WEB_DIR / "icon-192.png")
-    make_icon(512).save(WEB_DIR / "icon-512.png")
-    print("Generated AuraLink icons in", WEB_DIR)
+    icon512 = make_icon(512)
+    icon512.save(WEB_DIR / "icon-512.png")
+    icon512.save(
+        WEB_DIR / "auralink.ico",
+        format="ICO",
+        sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)],
+    )
+    print("Generated AuraLink PNG & ICO icons in", WEB_DIR)

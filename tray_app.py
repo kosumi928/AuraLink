@@ -1,4 +1,4 @@
-"""AuraLink Background System Tray Runner (zero console window via pythonw.exe)."""
+"""AuraLink Standalone Windows System Tray Application (AuraLink.exe)."""
 from __future__ import annotations
 
 import os
@@ -10,11 +10,15 @@ import time
 import webbrowser
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent
-DATA_DIR = BASE_DIR / "data"
-DATA_DIR.mkdir(parents=True, exist_ok=True)
+IS_FROZEN = getattr(sys, "frozen", False)
+APP_ROOT = Path(sys.executable).resolve().parent if IS_FROZEN else Path(__file__).resolve().parent
 
-# Critical for pythonw.exe: redirect None stdout/stderr to a log file so uvicorn never crashes
+if not IS_FROZEN and str(APP_ROOT) not in sys.path:
+    sys.path.insert(0, str(APP_ROOT))
+
+from server.config import DATA_DIR, WEB_DIR, config, get_lan_ips
+
+# Critical for --noconsole / pythonw.exe: redirect None stdout/stderr to server.log
 LOG_FILE = DATA_DIR / "server.log"
 if sys.stdout is None or sys.stderr is None:
     _log_fh = open(LOG_FILE, "a", encoding="utf-8", buffering=1)
@@ -23,16 +27,12 @@ if sys.stdout is None or sys.stderr is None:
     if sys.stderr is None:
         sys.stderr = _log_fh
 
-# Ensure project root is on sys.path
-if str(BASE_DIR) not in sys.path:
-    sys.path.insert(0, str(BASE_DIR))
-
 from PIL import Image
 import pystray
 import uvicorn
 
 from server.autostart import is_autostart_enabled, set_autostart
-from server.config import WEB_DIR, config, get_lan_ips
+from server.main import app as fastapi_app
 from server.screen_remote import set_pc_clipboard
 from server.tunnel import tunnel_manager
 
@@ -45,7 +45,7 @@ def is_port_in_use(port: int) -> bool:
 
 def main() -> None:
     is_autostart = "--autostart" in sys.argv
-    port = config.port
+    port = int(os.environ.get("AURALINK_PORT", str(config.port)))
 
     # Single-instance guard: if already running, just open the Host Console (unless --autostart)
     if is_port_in_use(port):
@@ -54,10 +54,10 @@ def main() -> None:
         return
 
     uvi_config = uvicorn.Config(
-        "server.main:app",
+        fastapi_app,
         host="0.0.0.0",
         port=port,
-        log_level="warning",
+        log_config=None,
         access_log=False,
     )
     server = uvicorn.Server(uvi_config)
@@ -71,18 +71,18 @@ def main() -> None:
     srv_thread = threading.Thread(target=_run_server, daemon=True, name="UvicornServer")
     srv_thread.start()
 
-    # Open Host Console on manual launch (stay silent in tray on Windows boot --autostart)
+    # On manual launch, automatically pop open the Host QR Code Console once ready
     if not is_autostart:
         def _open_once_ready() -> None:
-            for _ in range(30):
+            for _ in range(40):
                 if is_port_in_use(port):
                     webbrowser.open(f"http://127.0.0.1:{port}/host")
                     return
                 time.sleep(0.25)
         threading.Thread(target=_open_once_ready, daemon=True).start()
 
-    icon_path = WEB_DIR / "icon-192.png"
-    tray_img = Image.open(icon_path) if icon_path.exists() else Image.new("RGB", (64, 64), (10, 132, 255))
+    icon_png = WEB_DIR / "icon-192.png"
+    tray_img = Image.open(icon_png) if icon_png.exists() else Image.new("RGB", (64, 64), (10, 132, 255))
 
     def on_open_host(_icon, _item) -> None:
         webbrowser.open(f"http://127.0.0.1:{port}/host")
@@ -112,7 +112,7 @@ def main() -> None:
 
     menu = pystray.Menu(
         pystray.MenuItem("開啟配對控制台 (QR Code)", on_open_host, default=True),
-        pystray.MenuItem("複製目前連線網址", on_copy_url),
+        pystray.MenuItem("複製目前遠端網址", on_copy_url),
         pystray.MenuItem("開啟 iPhone 傳入資料夾", on_open_uploads),
         pystray.Menu.SEPARATOR,
         pystray.MenuItem("重新連線遠端通道", on_reconnect_tunnel),
@@ -128,7 +128,7 @@ def main() -> None:
     tray = pystray.Icon(
         "AuraLink",
         tray_img,
-        "AuraLink — 電腦 ↔ iPhone 監控與傳檔 (背景運行中)",
+        "AuraLink — 電腦 ↔ iPhone 監控與傳檔",
         menu,
     )
     tray.run()

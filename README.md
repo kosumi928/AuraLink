@@ -2,7 +2,7 @@
 
 > 一套專為 **Windows 電腦與 iPhone** 打造的開源本機自託管工具。採用 **iOS 18 Liquid Glass 設計風格** 與 **PWA 無限更新架構** —— 無需 Apple 開發者年費、無 7 天側載過期限制，掃描 QR Code 即可連線使用！
 
-![Version](https://img.shields.io/badge/version-1.4.0-0a84ff?style=flat-square)
+![Version](https://img.shields.io/badge/version-1.5.0-0a84ff?style=flat-square)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20%E2%86%94%20iPhone%20iOS-30d158?style=flat-square)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-5e5ce6?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-gray?style=flat-square)
@@ -39,14 +39,15 @@
 
 ---
 
-## 🚀 快速開始（3 步驟）
+## 🚀 快速開始（兩種方式，免裝 Python 也能用！）
 
-### 環境需求
-- **Windows 10 / 11**
-- **Python 3.10 以上**（安裝時請勾選 `Add Python to PATH`）
-- **iPhone（iOS Safari）**
+### 方式一：直接下載獨立執行檔（最推薦 ⭐）
+1. 前往 [Releases 最新發佈頁](https://github.com/kosumi928/AuraLink/releases/latest) 下載 **`AuraLink.exe`**。
+2. 直接雙擊執行 **`AuraLink.exe`** —— 它會常駐在 Windows 右下角系統匣（無黑框視窗），自動開啟配對控制台與加密遠端連線！
+3. 右鍵點系統匣的 **AuraLink 圖示** 勾選「開機自動背景啟動」，之後開機就會自動啟動並連線！
 
-### 啟動步驟
+### 方式二：從原始碼執行（開發者／自訂修改）
+- 需要 **Windows 10 / 11** 與 **Python 3.10+**（安裝時勾選 `Add Python to PATH`）：
 1. **下載此專案**（點擊右上角 `Code` → `Download ZIP` 解壓縮，或執行 `git clone`）：
    ```bash
    git clone https://github.com/kosumi928/AuraLink.git
