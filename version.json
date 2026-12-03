@@ -1,0 +1,36 @@
+{
+  "name": "AuraLink",
+  "display_name": "AuraLink — PC ↔ iPhone 監控與傳輸中心",
+  "version": "1.2.0",
+  "build": 3,
+  "updated_at": "2026-12-03",
+  "changelog": [
+    {
+      "version": "1.2.0",
+      "date": "2026-12-03",
+      "notes": [
+        "全面翻新為 iOS 18 Liquid Glass 原生蘋果設計風格：支援 OLED 深色模式與清爽淺色模式一鍵切換",
+        "全面替換為精緻 SF Symbols 風格向量圖示、Apple 圓環效能儀表（CPU/RAM/GPU）與懸浮毛玻璃底部導覽列",
+        "新增多種微互動回饋：靈動島（Dynamic Island）動態通知膠囊、音樂/音量控制中心 HUD 彈窗、PIN 碼錯誤震動與解鎖綠光動畫、點擊波紋以及可開關的輕柔 Taptic 提示音",
+        "電腦端配對控制台同步升級為 Apple 玻璃質感設計，並即時顯示桌面權限狀態"
+      ]
+    },
+    {
+      "version": "1.1.0",
+      "date": "2026-12-03",
+      "notes": [
+        "升級音樂與音量遠端控制為 Windows SendInput 擴充鍵碼（大幅提升 Spotify、YouTube、Chrome、系統音量相容性）",
+        "修正 iPhone PWA 主畫面照片/檔案選取器相容性，並新增 8MB 自動分塊續傳（支援 4K 大影片突破 Cloudflare 100MB 限制）",
+        "新增 iPhone「存到相簿 / 分享」原生分享按鈕，一鍵將電腦照片/影片存入 iPhone 相簿",
+        "新增 Windows 桌面隔離偵測提示，協助確認螢幕擷取與媒體控制權限"
+      ]
+    },
+    {
+      "version": "1.0.0",
+      "date": "2026-12-03",
+      "notes": [
+        "即時硬體監控、電腦使用紀錄統計、即時螢幕預覽、雙向高速傳檔、QR Code 與 Cloudflare 外出遠端連線、PWA 無限更新架構"
+      ]
+    }
+  ]
+}

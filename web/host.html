@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AuraLink 電腦端配對控制台</title>
+  <link rel="icon" type="image/png" href="/icon-192.png" />
+  <link rel="stylesheet" href="/css/app.css" />
+  <style>
+    body { padding: 28px 20px 52px; }
+    .host-wrap { max-width: 980px; margin: 0 auto; }
+    .host-hero {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+    .host-grid { display: grid; grid-template-columns: 350px 1fr; gap: 18px; }
+    @media (max-width: 780px) { .host-grid { grid-template-columns: 1fr; } }
+    .qr-box {
+      background: #ffffff;
+      border-radius: 22px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 14px auto;
+      width: 244px;
+      height: 244px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+      transition: transform 0.25s var(--spring);
+    }
+    .qr-box:hover { transform: scale(1.02); }
+    .qr-box img { width: 100%; height: 100%; object-fit: contain; }
+    .pin-display {
+      font-size: 34px;
+      letter-spacing: 12px;
+      font-weight: 800;
+      color: var(--blue);
+      text-align: center;
+      background: var(--surface-2);
+      border: 0.5px solid var(--hairline-strong);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin: 10px 0;
+    }
+    .url-box {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12.5px;
+      word-break: break-all;
+      background: var(--surface-2);
+      border: 0.5px solid var(--hairline);
+      border-radius: 12px;
+      padding: 10px 12px;
+      color: var(--blue);
+      user-select: all;
+    }
+    .log-box {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 11px;
+      color: var(--text-secondary);
+      background: rgba(0, 0, 0, 0.32);
+      border: 0.5px solid var(--hairline);
+      border-radius: 12px;
+      padding: 10px 12px;
+      max-height: 110px;
+      overflow-y: auto;
+      margin-top: 10px;
+    }
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface-2);
+      border: 0.5px solid var(--hairline);
+    }
+    .status-chip.ok { color: var(--green); background: rgba(48, 209, 88, 0.14); border-color: rgba(48, 209, 88, 0.3); }
+    .status-chip.warn { color: var(--orange); background: rgba(255, 159, 10, 0.14); border-color: rgba(255, 159, 10, 0.3); }
+  </style>
+</head>
+<body>
+  <div id="dynamicIsland" class="dynamic-island">
+    <div id="islandIco" class="island-ico success">
+      <svg class="sf" style="width:14px;height:14px;" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+    </div>
+    <span id="islandText" class="island-text">就緒</span>
+  </div>
+
+  <div class="host-wrap">
+    <div class="host-hero">
+      <div style="display:flex; align-items:center; gap:14px;">
+        <img src="/icon-192.png" alt="AuraLink" style="width:54px; height:54px; border-radius:15px; box-shadow:0 8px 22px rgba(10,132,255,0.32);" />
+        <div>
+          <h1 style="margin:0; font-size:24px; font-weight:800; letter-spacing:-0.4px;">AuraLink 配對控制台</h1>
+          <div style="font-size:13px; color:var(--text-secondary); margin-top:4px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span id="hostDevice">--</span>
+            <span>·</span>
+            <span id="hostVer">v1.2.0</span>
+            <span id="desktopStatusChip" class="status-chip ok">桌面權限正常</span>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <a href="/" target="_blank" class="btn btn-primary btn-sm">開啟 Web 預覽</a>
+        <button id="btnOpenUploads" class="btn btn-sm">開啟傳入資料夾</button>
+        <button id="btnHostTheme" class="icon-circle-btn" title="切換深色／淺色">
+          <svg class="sf" style="width:17px;height:17px;" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="host-grid">
+      <!-- Left: QR Code & Passcode -->
+      <div>
+        <div class="card" style="text-align:center;">
+          <div class="card-header" style="justify-content:center;">
+            <div class="card-title">
+              <span class="sq-ico sq-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>
+              iPhone 相機掃碼連線
+            </div>
+          </div>
+          <div class="segmented" style="margin-bottom: 10px;">
+            <button class="seg-btn active" data-qrmode="lan">區網直連</button>
+            <button class="seg-btn" data-qrmode="tunnel">外出加密通道</button>
+          </div>
+          <div class="qr-box">
+            <img id="qrImg" src="/api/host/qr?mode=lan" alt="QR Code" />
+          </div>
+          <div id="activeUrlDisplay" class="url-box">--</div>
+          <p style="font-size:12px; color:var(--text-secondary); margin:12px 0 0; line-height:1.55;">
+            用 iPhone Safari 開啟後，點擊底部「分享」→「加入主畫面」，即可享受完整 iOS App 體驗與無限更新！
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <span class="sq-ico sq-indigo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+              連線驗證 PIN 碼
+            </div>
+          </div>
+          <div id="pinDisplay" class="pin-display">----</div>
+          <div style="display:flex; gap:8px; margin-top:10px;">
+            <input id="newPinInput" class="input" type="text" inputmode="numeric" maxlength="6" placeholder="輸入新 PIN (4-6 位數字)" />
+            <button id="btnSavePin" class="btn btn-primary btn-sm" style="white-space:nowrap;">變更 PIN</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Remote Tunnel, Upload Dir, Devices -->
+      <div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <span class="sq-ico sq-cyan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
+              外出遠端連線（Cloudflare Tunnel）
+            </div>
+            <span id="hostTunnelBadge" class="pill-badge">未開啟</span>
+          </div>
+          <p style="font-size:13px; color:var(--text-secondary); margin:0 0 12px; line-height:1.6;">
+            無論 iPhone 使用 Wi-Fi 或 4G/5G 行動網路，一鍵開啟即可取得免費 HTTPS 加密網址（免設定防火牆與路由器）。
+          </p>
+          <div id="hostTunnelUrlWrap" class="hidden" style="margin-bottom:12px;">
+            <div style="font-size:12px; font-weight:600; color:var(--green); margin-bottom:5px;">目前遠端加密網址：</div>
+            <div id="hostTunnelUrl" class="url-box"></div>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button id="btnStartTunnel" class="btn btn-primary">一鍵開啟外出遠端連線</button>
+            <button id="btnStopTunnel" class="btn btn-danger hidden">關閉遠端連線</button>
+            <button id="btnCopyUrl" class="btn btn-sm hidden">複製遠端網址</button>
+          </div>
+          <div id="tunnelErrorMsg" style="color:var(--red); font-size:12px; margin-top:8px;"></div>
+          <div id="tunnelLogs" class="log-box hidden"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <span class="sq-ico sq-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span>
+              iPhone 傳入檔案儲存位置
+            </div>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <input id="uploadDirInput" class="input" />
+            <button id="btnSaveUploadDir" class="btn btn-sm" style="white-space:nowrap;">變更路徑</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <span class="sq-ico sq-purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></span>
+              已連線裝置
+            </div>
+            <span id="deviceCount" class="card-meta">0 台</span>
+          </div>
+          <div id="devicesList" style="font-size:13px; color:var(--text-secondary);">
+            尚未有裝置連線，請使用 iPhone 掃描左側 QR Code。
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <span class="sq-ico sq-orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+              防火牆與連線小提示
+            </div>
+          </div>
+          <p style="font-size:12.5px; color:var(--text-secondary); margin:0; line-height:1.65;">
+            建議直接使用上方的「外出加密通道（HTTPS）」，在 iPhone 上支援最完整的相簿分享與剪貼簿功能。若要使用純區網直連，請以系統管理員執行 <code>allow_firewall.bat</code> 放行 Port <strong id="hostPort">8765</strong>。
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let qrMode = "lan";
+    let lastTunnelUrl = null;
+    let hostInfo = null;
+    let theme = localStorage.getItem("auralink_theme") || "dark";
+
+    const $ = (s) => document.querySelector(s);
+    document.documentElement.setAttribute("data-theme", theme);
+
+    $("#btnHostTheme").addEventListener("click", () => {
+      theme = theme === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", theme);
+      localStorage.setItem("auralink_theme", theme);
+    });
+
+    let islandTimer = null;
+    function toast(msg) {
+      $("#islandText").textContent = msg;
+      $("#dynamicIsland").classList.add("show");
+      clearTimeout(islandTimer);
+      islandTimer = setTimeout(() => $("#dynamicIsland").classList.remove("show"), 2600);
+    }
+
+    document.querySelectorAll("[data-qrmode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        qrMode = btn.dataset.qrmode;
+        document.querySelectorAll("[data-qrmode]").forEach((b) => b.classList.toggle("active", b === btn));
+        refreshQr();
+      });
+    });
+
+    function refreshQr() {
+      if (!hostInfo) return;
+      const t = hostInfo.tunnel;
+      if (qrMode === "tunnel" && !(t && t.status === "running" && t.public_url)) {
+        $("#activeUrlDisplay").textContent = "尚未開啟外出遠端通道，請先點擊右側「一鍵開啟外出遠端連線」";
+        $("#qrImg").src = `/api/host/qr?mode=lan&_t=${Date.now()}`;
+        return;
+      }
+      const url = qrMode === "tunnel" ? t.public_url : hostInfo.lan_url;
+      $("#activeUrlDisplay").textContent = url;
+      $("#qrImg").src = `/api/host/qr?mode=${qrMode}&_t=${Date.now()}`;
+    }
+
+    async function loadHostInfo() {
+      try {
+        const res = await fetch("/api/host/info");
+        if (!res.ok) return;
+        hostInfo = await res.json();
+        $("#hostDevice").textContent = hostInfo.device_name;
+        $("#hostVer").textContent = `v${hostInfo.version.version} (Build ${hostInfo.version.build})`;
+        $("#hostPort").textContent = hostInfo.port;
+
+        const chip = $("#desktopStatusChip");
+        if (hostInfo.interactive_desktop) {
+          chip.className = "status-chip ok";
+          chip.textContent = "桌面擷取與遙控就緒";
+        } else {
+          chip.className = "status-chip warn";
+          chip.textContent = "隔離模式（請雙擊 start.bat 啟動）";
+        }
+
+        if (document.activeElement !== $("#uploadDirInput")) {
+          $("#uploadDirInput").value = hostInfo.upload_dir;
+        }
+        $("#pinDisplay").textContent = hostInfo.initial_pin || "已自訂";
+
+        const t = hostInfo.tunnel;
+        const badge = $("#hostTunnelBadge");
+        const startBtn = $("#btnStartTunnel");
+        const stopBtn = $("#btnStopTunnel");
+        const copyBtn = $("#btnCopyUrl");
+        const urlWrap = $("#hostTunnelUrlWrap");
+        $("#tunnelErrorMsg").textContent = t.error || "";
+
+        if (t.recent_logs && t.recent_logs.length) {
+          $("#tunnelLogs").classList.remove("hidden");
+          $("#tunnelLogs").textContent = t.recent_logs.join("\n");
+        }
+
+        if (t.status === "running" && t.public_url) {
+          badge.textContent = "已連線";
+          badge.style.color = "var(--green)";
+          urlWrap.classList.remove("hidden");
+          $("#hostTunnelUrl").textContent = t.public_url;
+          startBtn.classList.add("hidden");
+          stopBtn.classList.remove("hidden");
+          copyBtn.classList.remove("hidden");
+          if (lastTunnelUrl !== t.public_url) {
+            lastTunnelUrl = t.public_url;
+            qrMode = "tunnel";
+            document.querySelectorAll("[data-qrmode]").forEach((b) => b.classList.toggle("active", b.dataset.qrmode === "tunnel"));
+            refreshQr();
+          }
+        } else if (t.status === "downloading" || t.status === "starting") {
+          badge.textContent = t.status === "downloading" ? "下載元件中..." : "建立加密通道...";
+          badge.style.color = "var(--orange)";
+          startBtn.disabled = true;
+          stopBtn.classList.remove("hidden");
+          copyBtn.classList.add("hidden");
+          urlWrap.classList.add("hidden");
+        } else {
+          badge.textContent = "未開啟";
+          badge.style.color = "var(--text-secondary)";
+          startBtn.disabled = false;
+          startBtn.classList.remove("hidden");
+          stopBtn.classList.add("hidden");
+          copyBtn.classList.add("hidden");
+          urlWrap.classList.add("hidden");
+          if (lastTunnelUrl !== null) {
+            lastTunnelUrl = null;
+            qrMode = "lan";
+            document.querySelectorAll("[data-qrmode]").forEach((b) => b.classList.toggle("active", b.dataset.qrmode === "lan"));
+          }
+        }
+
+        if (!$("#qrImg").dataset.loaded) {
+          $("#qrImg").dataset.loaded = "1";
+          refreshQr();
+        }
+
+        const devs = hostInfo.connected_devices || [];
+        $("#deviceCount").textContent = `${devs.length} 台`;
+        if (devs.length) {
+          $("#devicesList").innerHTML = devs
+            .map((d) => {
+              const ago = Math.max(0, Math.floor(Date.now() / 1000 - d.last_seen));
+              return `<div class="row-item">
+                <div><strong>${d.label}</strong> <span style="font-size:11px; color:var(--text-tertiary);">(${d.ip})</span></div>
+                <div style="font-size:12px;">${d.via_tunnel ? "遠端加密" : "區網直連"} · ${ago} 秒前</div>
+              </div>`;
+            })
+            .join("");
+        }
+      } catch (_) {}
+    }
+
+    $("#btnSavePin").addEventListener("click", async () => {
+      const val = $("#newPinInput").value.trim();
+      if (!/^\d{4,6}$/.test(val)) return toast("PIN 碼必須為 4 到 6 位數字");
+      const res = await fetch("/api/host/pin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ new_pin: val, keep_visible_on_host: true }),
+      });
+      if (res.ok) {
+        $("#newPinInput").value = "";
+        toast("PIN 碼已更新");
+        loadHostInfo();
+      } else {
+        const d = await res.json();
+        toast(d.detail || "更新失敗");
+      }
+    });
+
+    $("#btnSaveUploadDir").addEventListener("click", async () => {
+      const path = $("#uploadDirInput").value.trim();
+      const res = await fetch("/api/host/upload-dir", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path }),
+      });
+      if (res.ok) toast("已更新傳入資料夾路徑");
+      else toast("路徑無效");
+    });
+
+    $("#btnOpenUploads").addEventListener("click", () => fetch("/api/host/open-uploads", { method: "POST" }));
+    $("#btnStartTunnel").addEventListener("click", async () => {
+      toast("正在啟動 Cloudflare 加密通道...");
+      await fetch("/api/host/tunnel/start", { method: "POST" });
+      loadHostInfo();
+    });
+    $("#btnStopTunnel").addEventListener("click", async () => {
+      await fetch("/api/host/tunnel/stop", { method: "POST" });
+      toast("已關閉遠端連線");
+      loadHostInfo();
+    });
+    $("#btnCopyUrl").addEventListener("click", async () => {
+      if (lastTunnelUrl) {
+        await navigator.clipboard.writeText(lastTunnelUrl);
+        toast("已複製遠端網址");
+      }
+    });
+
+    loadHostInfo();
+    setInterval(loadHostInfo, 2500);
+  </script>
+</body>
+</html>

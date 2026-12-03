@@ -1,0 +1,17 @@
+# Python & Virtual Environment
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# User Runtime Data (PIN config, usage DB, thumbnails, upload chunks)
+data/
+
+# Auto-downloaded binaries (cloudflared.exe)
+bin/
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="AuraLink" />
+  <meta name="theme-color" content="#000000" id="themeColorMeta" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="/icon-192.png" />
+  <title>AuraLink — 電腦監控與傳檔</title>
+  <link rel="stylesheet" href="/css/app.css" />
+</head>
+<body>
+
+  <!-- Dynamic Island Live Feedback Pill -->
+  <div id="dynamicIsland" class="dynamic-island" role="status" aria-live="polite">
+    <div id="islandIco" class="island-ico info">
+      <svg class="sf" style="width:14px;height:14px;" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+    </div>
+    <span id="islandText" class="island-text">AuraLink 已就緒</span>
+  </div>
+
+  <!-- iOS Control Center HUD Burst (Volume / Media Feedback) -->
+  <div id="hudOverlay" class="hud-overlay">
+    <div id="hudIcon"></div>
+    <span id="hudLabel">播放 / 暫停</span>
+  </div>
+
+  <!-- iOS Lock Screen Passcode Entry -->
+  <section id="pinScreen" class="pin-screen hidden">
+    <div class="pin-card">
+      <img src="/icon-192.png" alt="AuraLink" class="pin-logo" />
+      <h1 class="pin-title">AuraLink</h1>
+      <p id="pinSubtitle" class="pin-subtitle">輸入電腦端 PIN 碼以安全解鎖</p>
+
+      <div id="pinDots" class="pin-dots"></div>
+      <div id="pinError" class="pin-error"></div>
+
+      <label class="pin-remember">
+        <input id="pinRemember" type="checkbox" checked />
+        記住此 iPhone 30 天（下次免輸入）
+      </label>
+
+      <div class="pin-keypad">
+        <button class="pin-key" data-key="1"><span class="num">1</span><span class="abc">&nbsp;</span></button>
+        <button class="pin-key" data-key="2"><span class="num">2</span><span class="abc">ABC</span></button>
+        <button class="pin-key" data-key="3"><span class="num">3</span><span class="abc">DEF</span></button>
+        <button class="pin-key" data-key="4"><span class="num">4</span><span class="abc">GHI</span></button>
+        <button class="pin-key" data-key="5"><span class="num">5</span><span class="abc">JKL</span></button>
+        <button class="pin-key" data-key="6"><span class="num">6</span><span class="abc">MNO</span></button>
+        <button class="pin-key" data-key="7"><span class="num">7</span><span class="abc">PQRS</span></button>
+        <button class="pin-key" data-key="8"><span class="num">8</span><span class="abc">TUV</span></button>
+        <button class="pin-key" data-key="9"><span class="num">9</span><span class="abc">WXYZ</span></button>
+        <button class="pin-key action" data-key="clear">清除</button>
+        <button class="pin-key" data-key="0"><span class="num">0</span></button>
+        <button class="pin-key action" data-key="back" aria-label="退格">
+          <svg class="sf" style="width:24px;height:24px;" viewBox="0 0 24 24"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg>
+        </button>
+      </div>
+      <div style="margin-top: 20px;">
+        <button id="pinSubmitBtn" class="btn btn-primary btn-block" style="border-radius: 16px;">解鎖連線</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main iOS App Shell -->
+  <div id="appShell" class="hidden">
+    <header class="app-header">
+      <div class="header-left">
+        <img src="/icon-192.png" alt="" class="header-icon" />
+        <div style="min-width: 0;">
+          <div id="headerDeviceName" class="header-title">Windows 電腦</div>
+          <div class="header-sub">
+            <span id="connDot" class="status-dot"></span>
+            <span id="connText">連線中...</span>
+          </div>
+        </div>
+      </div>
+      <div class="header-right">
+        <span id="headerVersion" class="pill-badge">v1.2.0</span>
+        <button id="btnQuickTheme" class="icon-circle-btn" title="切換深色／淺色外觀" aria-label="切換深色淺色">
+          <svg id="themeSunMoon" class="sf" style="width:17px;height:17px;" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="app-main">
+
+      <!-- TAB 1: Overview / Apple Activity Rings & Telemetry -->
+      <section id="tab-overview" class="tab-panel active">
+        <div class="page-large-title">
+          <span>總覽</span>
+          <span id="uptimeBadge" class="page-large-sub">已開機 --</span>
+        </div>
+
+        <!-- Currently Active PC Window Widget -->
+        <div class="active-banner">
+          <div class="active-icon" id="activeAppIcon">
+            <svg class="sf" style="width:22px;height:22px;" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          </div>
+          <div class="active-text">
+            <div class="active-tag" id="activeStateTag">正在使用</div>
+            <div class="active-app" id="activeAppName">讀取目前視窗...</div>
+            <div class="active-title" id="activeWindowTitle">等待即時連線數據</div>
+          </div>
+        </div>
+
+        <!-- 3 Apple Activity Rings: CPU / RAM / GPU -->
+        <div class="rings-grid">
+          <div class="ring-card">
+            <div class="ring-svg-wrap">
+              <svg class="ring-svg" viewBox="0 0 74 74">
+                <circle class="ring-bg" cx="37" cy="37" r="30"/>
+                <circle id="ringCpu" class="ring-fg" cx="37" cy="37" r="30" stroke="#0a84ff"/>
+              </svg>
+              <div class="ring-center">
+                <span id="cpuPct" class="ring-val">--</span>
+                <span class="ring-unit">%</span>
+              </div>
+            </div>
+            <div class="ring-label">CPU</div>
+            <div id="cpuSub" class="ring-sub">-- MHz</div>
+          </div>
+
+          <div class="ring-card">
+            <div class="ring-svg-wrap">
+              <svg class="ring-svg" viewBox="0 0 74 74">
+                <circle class="ring-bg" cx="37" cy="37" r="30"/>
+                <circle id="ringRam" class="ring-fg" cx="37" cy="37" r="30" stroke="#5e5ce6"/>
+              </svg>
+              <div class="ring-center">
+                <span id="ramPct" class="ring-val">--</span>
+                <span class="ring-unit">%</span>
+              </div>
+            </div>
+            <div class="ring-label">記憶體</div>
+            <div id="ramSub" class="ring-sub">-- / -- GB</div>
+          </div>
+
+          <div class="ring-card">
+            <div class="ring-svg-wrap">
+              <svg class="ring-svg" viewBox="0 0 74 74">
+                <circle class="ring-bg" cx="37" cy="37" r="30"/>
+                <circle id="ringGpu" class="ring-fg" cx="37" cy="37" r="30" stroke="#30d158"/>
+              </svg>
+              <div class="ring-center">
+                <span id="gpuPct" class="ring-val">--</span>
+                <span id="gpuUnit" class="ring-unit">%</span>
+              </div>
+            </div>
+            <div class="ring-label">GPU <span id="gpuTemp" style="color:var(--text-secondary);font-weight:500;"></span></div>
+            <div id="gpuSub" class="ring-sub">偵測中...</div>
+          </div>
+        </div>
+
+        <!-- Network & Disk I/O Compact Widgets -->
+        <div class="grid-2">
+          <div class="metric-card">
+            <div class="metric-label">
+              <span>即時網速</span>
+              <span id="netTotal" style="font-weight:500;">↓--G</span>
+            </div>
+            <div class="metric-value" style="font-size: 18px; line-height: 1.4;">
+              <div style="color: var(--blue);">↓ <span id="netDown">0 B/s</span></div>
+              <div style="font-size: 14px; color: var(--indigo);">↑ <span id="netUp">0 B/s</span></div>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-label">
+              <span>磁碟讀寫</span>
+              <span id="cpuCoresBadge" style="font-weight:500;">-- 核心</span>
+            </div>
+            <div class="metric-value" style="font-size: 18px; line-height: 1.4;">
+              <div style="color: var(--green);">讀 <span id="diskRead">0 B/s</span></div>
+              <div style="font-size: 14px; color: var(--orange);">寫 <span id="diskWrite">0 B/s</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Real-time Performance Curve -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <span class="sq-ico sq-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
+              即時效能曲線
+            </div>
+            <div class="chart-legend">
+              <span><i class="legend-dot" style="background: var(--blue);"></i>CPU</span>
+              <span><i class="legend-dot" style="background: var(--indigo);"></i>RAM</span>
+              <span><i class="legend-dot" style="background: var(--green);"></i>GPU</span>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="perfChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Storage & System Specs -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <span class="sq-ico sq-gray"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="6" width="20" height="12" rx="3"/><line x1="6" y1="12" x2="6.01" y2="12"/><line x1="10" y1="12" x2="10.01" y2="12"/></svg></span>
+              儲存空間與硬體
+            </div>
+          </div>
+          <div id="disksContainer"></div>
+          <div id="batteryRow" class="row-item hidden">
+            <span style="font-size:13.5px; font-weight:600;">電池電量</span>
+            <span id="batteryVal" style="font-weight:700; color:var(--green);">--</span>
+          </div>
+          <div class="row-item" style="font-size: 12px; color: var(--text-secondary);">
+            <span id="sysCpuName" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">--</span>
+            <span id="sysOsName" style="flex-shrink:0;">--</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: iOS Screen Time Style Usage & Processes -->
+      <section id="tab-usage" class="tab-panel">
+        <div class="page-large-title">
+          <span>使用詳情</span>
+          <button id="refreshUsageBtn" class="btn btn-sm">
+            <svg class="sf" style="width:14px;height:14px;" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            更新
+          </button>
+        </div>
+
+        <div class="segmented">
+          <button class="seg-btn active" data-usage-view="screentime">螢幕使用時間</button>
+          <button class="seg-btn" data-usage-view="processes">執行中程式</button>
+        </div>
+
+        <div id="usageScreenTimeView">
+          <div class="grid-2">
+            <div class="metric-card">
+              <div class="metric-label"><span>今日活躍時間</span></div>
+              <div class="metric-value" id="todayActiveTime" style="color: var(--blue);">--</div>
+              <div class="metric-sub" id="todayDateLabel">今日累計</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label"><span>閒置離開</span></div>
+              <div class="metric-value" id="todayIdleTime" style="color: var(--text-secondary);">--</div>
+              <div class="metric-sub">超過 3 分鐘無操作</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <span class="sq-ico sq-indigo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
+                近 7 日使用趨勢
+              </div>
+              <span class="card-meta">每日活躍時長</span>
+            </div>
+            <div id="trendBars" class="trend-bars"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <span class="sq-ico sq-purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>
+                最常使用應用程式
+              </div>
+              <span class="card-meta">今日排行</span>
+            </div>
+            <div id="appUsageList"></div>
+          </div>
+        </div>
+
+        <div id="usageProcessesView" class="hidden">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">高耗資源程式</div>
+              <div style="display: flex; gap: 6px;">
+                <button class="btn btn-sm proc-sort-btn" data-sort="memory">依記憶體</button>
+                <button class="btn btn-sm proc-sort-btn" data-sort="cpu">依 CPU</button>
+              </div>
+            </div>
+            <div id="processList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: AirDrop-Style Bidirectional File Transfer -->
+      <section id="tab-files" class="tab-panel">
+        <div class="page-large-title">
+          <span>傳檔中心</span>
+          <span class="page-large-sub">高速雙向互傳</span>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <span class="sq-ico sq-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>
+              從 iPhone 傳送到電腦
+            </div>
+            <span class="card-meta">支援 4K 大影片</span>
+          </div>
+
+          <div class="upload-actions">
+            <label for="pickMedia" class="upload-tile media">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              <span>傳照片 / 影片</span>
+              <small>開啟 iPhone 相簿</small>
+              <input id="pickMedia" type="file" accept="image/*,video/*" multiple class="sr-only" />
+            </label>
+            <label for="pickAny" class="upload-tile any">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+              <span>傳任意檔案</span>
+              <small>開啟「檔案」App</small>
+              <input id="pickAny" type="file" multiple class="sr-only" />
+            </label>
+          </div>
+
+          <label style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-secondary); margin-top: 12px; cursor: pointer;">
+            <input id="uploadToCurrentDir" type="checkbox" />
+            直接存到下方目前瀏覽的電腦資料夾
+          </label>
+
+          <div id="uploadProgressBox" class="upload-progress hidden">
+            <div style="display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 600; margin-bottom: 6px; gap: 8px;">
+              <span id="uploadStatusText" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">準備傳送...</span>
+              <span id="uploadPctText" style="color: var(--blue);">0%</span>
+            </div>
+            <div class="bar-track" style="margin-top: 0;">
+              <div id="uploadBarFill" class="bar-fill" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Shared Clipboard -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <span class="sq-ico sq-orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg></span>
+              共享剪貼簿
+            </div>
+            <button id="btnReadClipboard" class="btn btn-sm">讀取電腦</button>
+          </div>
+          <textarea id="clipboardText" class="textarea" rows="2" placeholder="輸入文字或連結，一鍵同步到電腦 Ctrl+V..."></textarea>
+          <div style="display: flex; gap: 8px; margin-top: 9px;">
+            <button id="btnSendClipboard" class="btn btn-primary btn-sm" style="flex: 1;">傳送到電腦剪貼簿</button>
+            <button id="btnCopyLocalClipboard" class="btn btn-sm">複製到手機</button>
+          </div>
+        </div>
+
+        <!-- PC File Browser -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <span class="sq-ico sq-cyan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>
+              瀏覽與下載電腦檔案
+            </div>
+            <div style="display: flex; gap: 6px;">
+              <button id="btnNewFolder" class="btn btn-sm">+ 資料夾</button>
+              <button id="btnToggleView" class="btn btn-sm">格狀</button>
+            </div>
+          </div>
+
+          <div id="rootsScroll" class="roots-scroll"></div>
+
+          <div class="path-bar">
+            <button id="btnParentDir" class="btn btn-sm">上層</button>
+            <div id="currentPathText" class="path-text">--</div>
+            <button id="btnRefreshFiles" class="icon-circle-btn" style="width:30px;height:30px;" aria-label="重新整理">
+              <svg class="sf" style="width:14px;height:14px;" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            </button>
+          </div>
+
+          <div id="filesContainer"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: Live Screen & iOS Control Center Deck -->
+      <section id="tab-remote" class="tab-panel">
+        <div class="page-large-title">
+          <span>螢幕與遙控</span>
+          <span id="screenTimestamp" class="page-large-sub">尚未擷取</span>
+        </div>
+
+        <div id="isolatedDesktopWarn" class="warn-banner hidden">
+          ⚠️ <strong>偵測到電腦端伺服器在隔離背景環境中執行</strong>：請關閉舊視窗後，由您直接雙擊專案資料夾的 <strong>start.bat</strong> 重新啟動，即可恢復即時螢幕擷取與音樂控制！
+        </div>
+
+        <div class="card">
+          <div class="screen-stage" id="screenStage">
+            <div style="text-align:center; color:var(--text-tertiary); padding:20px;">
+              <svg class="sf" style="width:36px;height:36px;margin-bottom:8px;opacity:0.6;" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+              <div style="font-size:13px;">點擊下方「擷取畫面」查看目前電腦桌面</div>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;">
+            <select id="monitorSelect" class="select"></select>
+            <select id="qualitySelect" class="select">
+              <option value="800:58">省流量（行動網路）</option>
+              <option value="1280:68" selected>標準畫質</option>
+              <option value="1600:80">高解析度</option>
+            </select>
+          </div>
+
+          <div style="display: flex; gap: 8px;">
+            <button id="btnCaptureNow" class="btn btn-primary" style="flex: 1;">
+              <svg class="sf" style="width:17px;height:17px;" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              擷取畫面
+            </button>
+            <button id="btnAutoScreen" class="btn" style="flex: 1;">即時自動刷新</button>
+          </div>
+        </div>
+
+        <div class="section-label">媒體與音量控制中心</div>
+        <div class="card">
+          <div class="cc-grid">
+            <button class="remote-btn" data-action="media_prev" data-hud="上一首">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
+              <span>上一首</span>
+            </button>
+            <button class="remote-btn accent-play" data-action="media_play_pause" data-hud="播放 / 暫停">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="5 4 14 12 5 20 5 4"/><line x1="17" y1="5" x2="17" y2="19"/><line x1="21" y1="5" x2="21" y2="19"/></svg>
+              <span>播放 / 暫停</span>
+            </button>
+            <button class="remote-btn" data-action="media_next" data-hud="下一首">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+              <span>下一首</span>
+            </button>
+            <button class="remote-btn" data-action="volume_down" data-steps="2" data-hud="音量降低">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+              <span>音量 −</span>
+            </button>
+            <button class="remote-btn" data-action="volume_mute" data-hud="切換靜音">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+              <span>靜音</span>
+            </button>
+            <button class="remote-btn" data-action="volume_up" data-steps="2" data-hud="音量提高">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+              <span>音量 +</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="section-label">安全與電源</div>
+        <div class="card">
+          <div class="cc-grid">
+            <button class="remote-btn" data-action="lock" data-hud="已鎖定螢幕" data-confirm="確定要立即鎖定 Windows 電腦螢幕嗎？">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <span>鎖定螢幕</span>
+            </button>
+            <button class="remote-btn" data-action="display_off" data-hud="已關閉螢幕" data-confirm="確定要關閉電腦螢幕顯示嗎？">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+              <span>關閉螢幕</span>
+            </button>
+            <button class="remote-btn danger-tile" data-action="sleep" data-hud="電腦睡眠" data-confirm="確定要讓電腦進入睡眠模式嗎？（進入睡眠後將暫時斷線）">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+              <span>電腦睡眠</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: iOS Settings Style Preferences & Unlimited Update Center -->
+      <section id="tab-settings" class="tab-panel">
+        <div class="page-large-title">
+          <span>設定與更新</span>
+          <span id="updateVersionBadge" class="page-large-sub">v1.2.0</span>
+        </div>
+
+        <!-- iOS Grouped Appearance & Feedback Preferences -->
+        <div class="section-label">外觀與互動回饋</div>
+        <div class="ios-list">
+          <div class="ios-row">
+            <div class="ios-row-left">
+              <span class="sq-ico sq-indigo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>
+              <div>
+                <div class="ios-row-title">外觀風格</div>
+                <div class="ios-row-sub">iOS 深色 OLED 或清爽淺色</div>
+              </div>
+            </div>
+            <div class="segmented" style="margin:0; width:146px;">
+              <button class="seg-btn" data-theme-set="dark">深色</button>
+              <button class="seg-btn" data-theme-set="light">淺色</button>
+            </div>
+          </div>
+
+          <div class="ios-row">
+            <div class="ios-row-left">
+              <span class="sq-ico sq-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg></span>
+              <div>
+                <div class="ios-row-title">操作微音效回饋</div>
+                <div class="ios-row-sub">點擊按鈕、上傳完成時輕柔提示音</div>
+              </div>
+            </div>
+            <label class="ios-switch">
+              <input id="soundFeedbackToggle" type="checkbox" checked />
+              <span class="ios-slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Unlimited Update Center -->
+        <div class="section-label">無限更新中心</div>
+        <div class="card">
+          <p style="font-size: 12.5px; color: var(--text-secondary); margin: 0 0 12px; line-height: 1.6;">
+            採用自託管 PWA 架構，無需 App Store 審核、沒有 7 天憑證過期限制。電腦端任何新功能或介面改動，皆可無限次即時同步至 iPhone！
+          </p>
+
+          <div style="display: grid; gap: 8px; margin-bottom: 14px;">
+            <button id="btnForcePwaRefresh" class="btn btn-primary btn-block">立即同步並刷新 iPhone 最新版</button>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+              <button id="btnBumpBuild" class="btn btn-sm">推送新版本號</button>
+              <button id="btnRestartServer" class="btn btn-sm">重啟電腦伺服器</button>
+            </div>
+          </div>
+
+          <div style="border-top: 0.5px solid var(--hairline); padding-top: 12px;">
+            <div style="font-size: 13px; font-weight: 600; margin-bottom: 7px;">Git 遠端一鍵更新（選用）</div>
+            <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+              <input id="gitRemoteInput" class="input" placeholder="貼上 GitHub / Git 儲存庫網址" />
+              <button id="btnSaveGitRemote" class="btn btn-sm" style="white-space: nowrap;">儲存</button>
+            </div>
+            <button id="btnGitPull" class="btn btn-emerald btn-block btn-sm">從 Git 遠端拉取更新</button>
+          </div>
+        </div>
+
+        <!-- Cloudflare Tunnel -->
+        <div class="section-label">外出遠端連線</div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <span class="sq-ico sq-cyan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
+              Cloudflare 加密通道
+            </div>
+            <span id="tunnelStatusBadge" class="card-meta">未開啟</span>
+          </div>
+          <div id="tunnelUrlBox" class="hidden" style="margin-bottom: 10px;">
+            <input id="tunnelUrlInput" class="input" readonly />
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button id="btnToggleTunnel" class="btn btn-primary" style="flex: 1;">開啟外出遠端連線</button>
+            <button id="btnCopyTunnelUrl" class="btn hidden">複製網址</button>
+          </div>
+        </div>
+
+        <!-- Changelog -->
+        <div class="section-label">版本更新紀錄</div>
+        <div class="card">
+          <div id="changelogList"></div>
+        </div>
+
+        <button id="btnLogout" class="btn btn-danger btn-block">登出此裝置</button>
+      </section>
+    </main>
+
+    <!-- Floating iOS Frosted Glass Tab Bar with SF Symbols -->
+    <nav class="tab-bar" aria-label="主導覽列">
+      <button class="tab-btn active" data-tab="overview">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/></svg>
+        <span>總覽</span>
+      </button>
+      <button class="tab-btn" data-tab="usage">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+        <span>使用詳情</span>
+      </button>
+      <button class="tab-btn" data-tab="files">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        <span>傳檔</span>
+      </button>
+      <button class="tab-btn" data-tab="remote">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+        <span>螢幕遙控</span>
+      </button>
+      <button class="tab-btn" data-tab="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>設定</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Media & File Preview Lightbox Modal -->
+  <div id="fileModal" class="modal hidden">
+    <div class="modal-header">
+      <div id="modalFileName" class="modal-title">--</div>
+      <button id="btnCloseModal" class="btn btn-sm" style="background:rgba(255,255,255,0.14); color:#fff; border:none;">完成</button>
+    </div>
+    <div id="modalBody" class="modal-body"></div>
+    <div id="modalHint" style="text-align:center; font-size:11.5px; color:rgba(255,255,255,0.65); margin-top:8px;"></div>
+    <div class="modal-footer">
+      <button id="btnModalShare" class="btn btn-emerald hidden" style="flex: 1;">存到相簿 / 分享</button>
+      <a id="btnModalDownload" class="btn btn-primary" style="flex: 1;" download>下載檔案</a>
+      <button id="btnModalDelete" class="btn btn-danger" aria-label="刪除">
+        <svg class="sf" style="width:18px;height:18px;" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
