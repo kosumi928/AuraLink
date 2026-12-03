@@ -1,37 +1,33 @@
 {
   "name": "AuraLink",
   "display_name": "AuraLink — PC ↔ iPhone 監控與傳輸中心",
-  "version": "1.3.0",
-  "build": 4,
+  "version": "1.4.0",
+  "build": 5,
   "updated_at": "2026-12-03",
   "changelog": [
+    {
+      "version": "1.4.0",
+      "date": "2026-12-03",
+      "notes": [
+        "新增無黑框背景常駐模式（Windows 右下角系統匣圖示），點擊右鍵即可開控制台、複製遠端網址、重連通道或切換開機自動啟動",
+        "新增「開機自動背景啟動」與「開機自動建立遠端連線」並內建斷線／睡眠喚醒自動重連看門狗",
+        "新增「遠端待機（Away Standby）」與「喚醒螢幕」：鎖定並熄滅螢幕同時保持網路連線，外出隨時可從 iPhone 喚醒或遠端重啟電腦",
+        "新增 Wake-on-LAN（網路喚醒）MAC 位址顯示與 enable_wol.bat 一鍵設定工具，以及開機自動推播新網址（支援 ntfy.sh / Discord Webhook）"
+      ]
+    },
     {
       "version": "1.3.0",
       "date": "2026-12-03",
       "notes": [
-        "修復「關閉螢幕」功能：改用完整 64 位元型別定義的 PostMessageW + 非同步延遲觸發，避免 64 位元 Windows 訊息截斷或滑鼠回喚",
-        "修復「電腦睡眠」功能：自動向 Windows 申請 SeShutdownPrivilege 電源權限並支援 PowerShell .NET 備援，解決睡眠無反應問題",
-        "新增「電腦關機（10 秒倒數）」、「重新開機」與即時「取消關機」按鈕，誤觸 10 秒內可一鍵取消"
+        "修復「關閉螢幕」與「電腦睡眠」（自動申請 SeShutdownPrivilege 電源權限）",
+        "新增「電腦關機（10 秒倒數）」、「重新開機」與即時「取消關機」按鈕"
       ]
     },
     {
       "version": "1.2.0",
       "date": "2026-12-03",
       "notes": [
-        "全面翻新為 iOS 18 Liquid Glass 原生蘋果設計風格：支援 OLED 深色模式與清爽淺色模式一鍵切換",
-        "全面替換為精緻 SF Symbols 風格向量圖示、Apple 圓環效能儀表（CPU/RAM/GPU）與懸浮毛玻璃底部導覽列",
-        "新增多種微互動回饋：靈動島（Dynamic Island）動態通知膠囊、音樂/音量控制中心 HUD 彈窗、PIN 碼錯誤震動與解鎖綠光動畫、點擊波紋以及可開關的輕柔 Taptic 提示音",
-        "電腦端配對控制台同步升級為 Apple 玻璃質感設計，並即時顯示桌面權限狀態"
-      ]
-    },
-    {
-      "version": "1.1.0",
-      "date": "2026-12-03",
-      "notes": [
-        "升級音樂與音量遠端控制為 Windows SendInput 擴充鍵碼（大幅提升 Spotify、YouTube、Chrome、系統音量相容性）",
-        "修正 iPhone PWA 主畫面照片/檔案選取器相容性，並新增 8MB 自動分塊續傳（支援 4K 大影片突破 Cloudflare 100MB 限制）",
-        "新增 iPhone「存到相簿 / 分享」原生分享按鈕，一鍵將電腦照片/影片存入 iPhone 相簿",
-        "新增 Windows 桌面隔離偵測提示，協助確認螢幕擷取與媒體控制權限"
+        "全面升級為 iOS 18 Liquid Glass 蘋果質感介面與靈動島／HUD／微音效回饋"
       ]
     }
   ]

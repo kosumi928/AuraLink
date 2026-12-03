@@ -100,6 +100,18 @@ class ConfigManager:
             self._data["custom_shortcuts"] = []
             changed = True
 
+        if "auto_start_tunnel" not in self._data:
+            self._data["auto_start_tunnel"] = True
+            changed = True
+
+        if "notify_webhook_url" not in self._data:
+            self._data["notify_webhook_url"] = ""
+            changed = True
+
+        if "tunnel_token" not in self._data:
+            self._data["tunnel_token"] = ""
+            changed = True
+
         if changed:
             self.save()
 
@@ -142,6 +154,30 @@ class ConfigManager:
     @property
     def pin_length(self) -> int:
         return int(self._data.get("pin_length", 4))
+
+    @property
+    def auto_start_tunnel(self) -> bool:
+        return bool(self._data.get("auto_start_tunnel", True))
+
+    def set_auto_start_tunnel(self, enabled: bool) -> None:
+        self._data["auto_start_tunnel"] = bool(enabled)
+        self.save()
+
+    @property
+    def notify_webhook_url(self) -> str:
+        return str(self._data.get("notify_webhook_url", "")).strip()
+
+    def set_notify_webhook_url(self, url: str) -> None:
+        self._data["notify_webhook_url"] = url.strip()
+        self.save()
+
+    @property
+    def tunnel_token(self) -> str:
+        return str(self._data.get("tunnel_token", "")).strip()
+
+    def set_tunnel_token(self, token: str) -> None:
+        self._data["tunnel_token"] = token.strip()
+        self.save()
 
     def verify_pin(self, pin: str) -> bool:
         if not pin:

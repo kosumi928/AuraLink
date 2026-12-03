@@ -122,11 +122,15 @@ def pull_git_update() -> dict[str, Any]:
 
 
 def trigger_server_restart() -> None:
-    """Spawn a fresh server instance and exit current process cleanly."""
+    """Spawn a fresh background tray instance and exit current process cleanly."""
     def _restart() -> None:
         time.sleep(0.8)
-        python = sys.executable
-        args = [python, "-m", "uvicorn", "server.main:app", "--host", "0.0.0.0", "--port", str(config.port)]
+        pythonw = BASE_DIR / ".venv" / "Scripts" / "pythonw.exe"
+        tray_script = BASE_DIR / "tray_app.py"
+        if pythonw.exists() and tray_script.exists():
+            args = [str(pythonw), str(tray_script), "--autostart"]
+        else:
+            args = [sys.executable, "-m", "uvicorn", "server.main:app", "--host", "0.0.0.0", "--port", str(config.port)]
         subprocess.Popen(
             args,
             cwd=str(BASE_DIR),

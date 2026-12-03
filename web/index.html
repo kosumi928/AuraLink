@@ -451,6 +451,14 @@
             <button id="btnCancelShutdown" class="btn btn-sm" style="background:var(--red); color:#fff; border:none; white-space:nowrap;">立即取消</button>
           </div>
           <div class="cc-grid">
+            <button class="remote-btn accent-play" data-action="away_standby" data-hud="遠端待機中" data-confirm="進入「遠端待機」會鎖定並關閉螢幕，同時保持網路連線，讓您隨時用 iPhone 喚醒或遠端重啟。確定執行嗎？">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/><circle cx="19" cy="5" r="2" fill="currentColor"/></svg>
+              <span>遠端待機</span>
+            </button>
+            <button class="remote-btn" data-action="wake_display" data-hud="已喚醒螢幕">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>
+              <span>喚醒螢幕</span>
+            </button>
             <button class="remote-btn" data-action="lock" data-hud="已鎖定螢幕" data-confirm="確定要立即鎖定 Windows 電腦螢幕嗎？">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
               <span>鎖定螢幕</span>
@@ -459,9 +467,9 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
               <span>關閉螢幕</span>
             </button>
-            <button class="remote-btn" data-action="sleep" data-hud="進入睡眠" data-confirm="確定要讓電腦進入睡眠模式嗎？（進入睡眠後將暫時斷線）">
+            <button class="remote-btn" data-action="sleep" data-hud="深度睡眠" data-confirm="確定要讓電腦進入深度睡眠嗎？（深度睡眠後會斷線，需本機按鍵或 Wake-on-LAN 喚醒；若要隨時遠端重啟建議改點「遠端待機」）">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-              <span>電腦睡眠</span>
+              <span>深度睡眠</span>
             </button>
             <button class="remote-btn" data-action="restart" data-hud="10 秒後重啟" data-confirm="確定要在 10 秒後重新開機嗎？（10 秒內可點取消）">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
@@ -476,6 +484,9 @@
               <span>取消關機</span>
             </button>
           </div>
+          <p style="font-size:11.5px; color:var(--text-secondary); margin:12px 2px 0; line-height:1.55;">
+            💡 <strong>遠端待機 vs 深度睡眠</strong>：出門前點「遠端待機」會熄滅螢幕並鎖定，但保持網路連線，隨時可從 4G/5G 喚醒或重啟電腦；「深度睡眠」會斷網，需以 Wake-on-LAN 喚醒。
+          </p>
         </div>
       </section>
 
@@ -560,6 +571,21 @@
             <button id="btnToggleTunnel" class="btn btn-primary" style="flex: 1;">開啟外出遠端連線</button>
             <button id="btnCopyTunnelUrl" class="btn hidden">複製網址</button>
           </div>
+        </div>
+
+        <!-- Wake-on-LAN Info -->
+        <div class="section-label">網路喚醒（Wake-on-LAN）</div>
+        <div class="card">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+            <div>
+              <div style="font-size:13px; font-weight:600;">電腦網卡 MAC 位址</div>
+              <div id="wolMacText" style="font-family:ui-monospace,Consolas,monospace; font-size:13px; color:var(--blue); margin-top:3px;">讀取中...</div>
+            </div>
+            <button id="btnCopyMac" class="btn btn-sm">複製 MAC</button>
+          </div>
+          <p style="font-size:11.5px; color:var(--text-secondary); margin:8px 0 0; line-height:1.55;">
+            若電腦已進入深度睡眠，可透過支援 Wake-on-LAN 的 iPhone App 或路由器輸入此 MAC 位址喚醒，喚醒後 AuraLink 會自動重連。
+          </p>
         </div>
 
         <!-- Changelog -->

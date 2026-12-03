@@ -27,6 +27,7 @@ from .auth import (
     require_localhost,
     verify_websocket_auth,
 )
+from .autostart import get_wol_info, is_autostart_enabled, set_autostart
 from .config import WEB_DIR, config, get_lan_ips
 from .files import (
     create_folder,
@@ -62,6 +63,8 @@ from .usage_tracker import usage_tracker
 async def lifespan(_app: FastAPI):
     monitor.start()
     usage_tracker.start()
+    if config.auto_start_tunnel and os.environ.get("AURALINK_NO_AUTO_TUNNEL") != "1":
+        tunnel_manager.start()
     yield
     tunnel_manager.stop()
     usage_tracker.stop()
@@ -118,6 +121,18 @@ class GitRemoteRequest(BaseModel):
 
 class BumpBuildRequest(BaseModel):
     note: str = "推送本地更新至 iPhone"
+
+
+class ToggleRequest(BaseModel):
+    enabled: bool
+
+
+class WebhookRequest(BaseModel):
+    url: str = ""
+
+
+class TunnelTokenRequest(BaseModel):
+    token: str = ""
 
 
 # ---------- PWA & Host Pages ----------
@@ -254,6 +269,11 @@ async def api_host_info(request: Request, _: None = Depends(require_localhost)) 
         "version": config.get_version_info(),
         "interactive_desktop": is_interactive_default_desktop(),
         "desktop_name": get_desktop_name(),
+        "autostart_enabled": is_autostart_enabled(),
+        "auto_start_tunnel": config.auto_start_tunnel,
+        "notify_webhook_url": config.notify_webhook_url,
+        "has_tunnel_token": bool(config.tunnel_token),
+        "wol": get_wol_info(),
     }
 
 
@@ -314,6 +334,34 @@ async def api_host_tunnel_start(_: None = Depends(require_localhost)) -> dict[st
 @app.post("/api/host/tunnel/stop")
 async def api_host_tunnel_stop(_: None = Depends(require_localhost)) -> dict[str, Any]:
     return tunnel_manager.stop()
+
+
+@app.post("/api/host/autostart")
+async def api_host_autostart(body: ToggleRequest, _: None = Depends(require_localhost)) -> dict[str, Any]:
+    return set_autostart(body.enabled)
+
+
+@app.post("/api/host/auto-tunnel")
+async def api_host_auto_tunnel(body: ToggleRequest, _: None = Depends(require_localhost)) -> dict[str, Any]:
+    config.set_auto_start_tunnel(body.enabled)
+    return {"ok": True, "auto_start_tunnel": config.auto_start_tunnel}
+
+
+@app.post("/api/host/notify-webhook")
+async def api_host_notify_webhook(body: WebhookRequest, _: None = Depends(require_localhost)) -> dict[str, Any]:
+    config.set_notify_webhook_url(body.url)
+    return {"ok": True, "notify_webhook_url": config.notify_webhook_url}
+
+
+@app.post("/api/host/tunnel-token")
+async def api_host_tunnel_token(body: TunnelTokenRequest, _: None = Depends(require_localhost)) -> dict[str, Any]:
+    config.set_tunnel_token(body.token)
+    return {"ok": True, "has_tunnel_token": bool(config.tunnel_token)}
+
+
+@app.get("/api/system/wol")
+async def api_system_wol(_: dict[str, Any] = Depends(require_auth)) -> dict[str, Any]:
+    return get_wol_info()
 
 
 # ---------- Authenticated Monitoring & Usage APIs ----------

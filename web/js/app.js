@@ -660,6 +660,7 @@
       if (tab === "settings") {
         loadUpdaterStatus();
         loadTunnelStatus();
+        loadWolInfo();
       }
     });
   });
@@ -1469,6 +1470,25 @@
       document.execCommand("copy");
       playTaptic("success");
       showToast("已複製網址", "success");
+    }
+  });
+
+  async function loadWolInfo() {
+    try {
+      const w = await apiFetch("/api/system/wol");
+      $("#wolMacText").textContent = w.primary_mac || "未偵測到實體網卡 MAC";
+    } catch (_) {}
+  }
+
+  $("#btnCopyMac").addEventListener("click", async () => {
+    const mac = $("#wolMacText").textContent;
+    if (!mac || !mac.includes(":")) return showToast("無可用的 MAC 位址", "warn");
+    try {
+      await navigator.clipboard.writeText(mac);
+      playTaptic("success");
+      showToast("已複製電腦 MAC 位址", "success");
+    } catch (_) {
+      showToast(mac, "info");
     }
   });
 

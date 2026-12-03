@@ -182,6 +182,50 @@
         <div class="card">
           <div class="card-header">
             <div class="card-title">
+              <span class="sq-ico sq-indigo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
+              背景執行與開機自動連線
+            </div>
+          </div>
+          <div class="ios-list" style="margin-bottom:12px; box-shadow:none;">
+            <div class="ios-row" style="padding:11px 12px;">
+              <div class="ios-row-left">
+                <div>
+                  <div class="ios-row-title" style="font-size:14px;">開機自動背景啟動</div>
+                  <div class="ios-row-sub">無黑框視窗，常駐右下角系統匣</div>
+                </div>
+              </div>
+              <label class="ios-switch">
+                <input id="toggleAutostart" type="checkbox" />
+                <span class="ios-slider"></span>
+              </label>
+            </div>
+            <div class="ios-row" style="padding:11px 12px;">
+              <div class="ios-row-left">
+                <div>
+                  <div class="ios-row-title" style="font-size:14px;">啟動時自動建立遠端加密連線</div>
+                  <div class="ios-row-sub">開機／休眠喚醒後自動重連 Cloudflare</div>
+                </div>
+              </div>
+              <label class="ios-switch">
+                <input id="toggleAutoTunnel" type="checkbox" checked />
+                <span class="ios-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div style="font-size:12.5px; font-weight:600; margin-bottom:6px;">開機自動推播新網址到 iPhone（選用，支援 ntfy.sh 或 Discord Webhook）</div>
+          <div style="display:flex; gap:8px; margin-bottom:10px;">
+            <input id="webhookInput" class="input" placeholder="例如 https://ntfy.sh/auralink-my-pc 或 Discord Webhook" />
+            <button id="btnSaveWebhook" class="btn btn-sm" style="white-space:nowrap;">儲存</button>
+          </div>
+          <div style="font-size:11.5px; color:var(--text-secondary); line-height:1.55;">
+            電腦 MAC 位址（Wake-on-LAN 用）：<strong id="hostWolMac" style="color:var(--blue); font-family:ui-monospace,Consolas,monospace;">--</strong>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
               <span class="sq-ico sq-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span>
               iPhone 傳入檔案儲存位置
             </div>
@@ -285,6 +329,12 @@
         if (document.activeElement !== $("#uploadDirInput")) {
           $("#uploadDirInput").value = hostInfo.upload_dir;
         }
+        if (document.activeElement !== $("#webhookInput")) {
+          $("#webhookInput").value = hostInfo.notify_webhook_url || "";
+        }
+        $("#toggleAutostart").checked = !!hostInfo.autostart_enabled;
+        $("#toggleAutoTunnel").checked = hostInfo.auto_start_tunnel !== false;
+        $("#hostWolMac").textContent = (hostInfo.wol && hostInfo.wol.primary_mac) ? hostInfo.wol.primary_mac : "未偵測到實體網卡";
         $("#pinDisplay").textContent = hostInfo.initial_pin || "已自訂";
 
         const t = hostInfo.tunnel;
@@ -373,6 +423,34 @@
         const d = await res.json();
         toast(d.detail || "更新失敗");
       }
+    });
+
+    $("#toggleAutostart").addEventListener("change", async (e) => {
+      const res = await fetch("/api/host/autostart", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled: e.target.checked }),
+      });
+      if (res.ok) toast(e.target.checked ? "已啟用開機自動背景啟動" : "已關閉開機自動啟動");
+    });
+
+    $("#toggleAutoTunnel").addEventListener("change", async (e) => {
+      const res = await fetch("/api/host/auto-tunnel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled: e.target.checked }),
+      });
+      if (res.ok) toast(e.target.checked ? "已啟用開機自動建立遠端連線" : "已關閉自動遠端連線");
+    });
+
+    $("#btnSaveWebhook").addEventListener("click", async () => {
+      const url = $("#webhookInput").value.trim();
+      const res = await fetch("/api/host/notify-webhook", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url }),
+      });
+      if (res.ok) toast(url ? "已儲存推播網址，下次上線自動通知 iPhone" : "已清除推播設定");
     });
 
     $("#btnSaveUploadDir").addEventListener("click", async () => {

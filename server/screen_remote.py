@@ -43,6 +43,15 @@ advapi32.AdjustTokenPrivileges.argtypes = [
     ctypes.c_void_p,
 ]
 advapi32.AdjustTokenPrivileges.restype = wintypes.BOOL
+kernel32.SetThreadExecutionState.argtypes = [wintypes.DWORD]
+kernel32.SetThreadExecutionState.restype = wintypes.DWORD
+
+ES_CONTINUOUS = 0x80000000
+ES_SYSTEM_REQUIRED = 0x00000001
+ES_DISPLAY_REQUIRED = 0x00000002
+ES_AWAYMODE_REQUIRED = 0x00000040
+INPUT_MOUSE = 0
+MOUSEEVENTF_MOVE = 0x0001
 
 # Windows Virtual-Key Codes
 VK_MAP = {
@@ -184,6 +193,37 @@ def _send_vk(vk_code: int, repeat: int = 1) -> bool:
         sent = user32.SendInput(2, ctypes.byref(inputs), ctypes.sizeof(INPUT))
         sent_total += sent
     return sent_total > 0
+
+
+def _wake_display_now() -> None:
+    """Wake sleeping monitor and clear Away Mode hold cleanly."""
+    kernel32.SetThreadExecutionState(ES_CONTINUOUS | ES_DISPLAY_REQUIRED)
+    inputs = (INPUT * 2)()
+    inputs[0].type = INPUT_MOUSE
+    inputs[0].mi = MOUSEINPUT(dx=1, dy=0, mouseData=0, dwFlags=MOUSEEVENTF_MOVE, time=0, dwExtraInfo=0)
+    inputs[1].type = INPUT_MOUSE
+    inputs[1].mi = MOUSEINPUT(dx=-1, dy=0, mouseData=0, dwFlags=MOUSEEVENTF_MOVE, time=0, dwExtraInfo=0)
+    user32.SendInput(2, ctypes.byref(inputs), ctypes.sizeof(INPUT))
+    kernel32.SetThreadExecutionState(ES_CONTINUOUS)
+
+
+def _enter_away_standby_async() -> None:
+    """Lock screen, turn off monitors, and keep PC network-reachable for instant remote wake/restart."""
+    def _worker() -> None:
+        time.sleep(0.35)
+        kernel32.SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_AWAYMODE_REQUIRED)
+        user32.LockWorkStation()
+        time.sleep(0.4)
+        HWND_BROADCAST = 0xFFFF
+        WM_SYSCOMMAND = 0x0112
+        SC_MONITORPOWER = 0xF170
+        MONITOR_OFF = 2
+        hwnd = user32.GetForegroundWindow() or user32.GetDesktopWindow()
+        if hwnd:
+            user32.PostMessageW(hwnd, WM_SYSCOMMAND, SC_MONITORPOWER, MONITOR_OFF)
+        user32.SendNotifyMessageW(HWND_BROADCAST, WM_SYSCOMMAND, SC_MONITORPOWER, MONITOR_OFF)
+
+    threading.Thread(target=_worker, daemon=True, name="AwayStandby").start()
 
 
 def _turn_off_display_async() -> None:
@@ -347,6 +387,14 @@ def execute_remote_action(action: str, steps: int = 1) -> dict[str, Any]:
     if action == "display_off":
         _turn_off_display_async()
         return {"ok": True, "action": action, "message": "正在關閉電腦螢幕顯示"}
+
+    if action == "away_standby":
+        _enter_away_standby_async()
+        return {"ok": True, "action": action, "message": "已進入遠端待機（鎖定並關閉螢幕，保持連線可隨時喚醒或重啟）"}
+
+    if action == "wake_display":
+        _wake_display_now()
+        return {"ok": True, "action": action, "message": "已喚醒電腦螢幕"}
 
     if action == "sleep":
         _sleep_pc_async()

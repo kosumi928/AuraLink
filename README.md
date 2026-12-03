@@ -2,7 +2,7 @@
 
 > 一套專為 **Windows 電腦與 iPhone** 打造的開源本機自託管工具。採用 **iOS 18 Liquid Glass 設計風格** 與 **PWA 無限更新架構** —— 無需 Apple 開發者年費、無 7 天側載過期限制，掃描 QR Code 即可連線使用！
 
-![Version](https://img.shields.io/badge/version-1.3.0-0a84ff?style=flat-square)
+![Version](https://img.shields.io/badge/version-1.4.0-0a84ff?style=flat-square)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20%E2%86%94%20iPhone%20iOS-30d158?style=flat-square)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-5e5ce6?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-gray?style=flat-square)
@@ -25,7 +25,8 @@
 
 ### 🖥️ 4. 即時電腦螢幕預覽與遠端遙控
 - 支援多螢幕切換與 3 種畫質模式（省流量 / 標準 / 高解析度），可手動擷取或開啟每 2 秒自動刷新。
-- iOS 控制中心風格遙控面板：媒體播放（上一首 / 播放暫停 / 下一首）、系統音量控制（使用 Windows `SendInput` 擴充鍵碼）、以及含防誤觸二次確認的 **鎖定螢幕 / 關閉螢幕 / 電腦睡眠 / 電腦關機（10 秒倒數可取消） / 重新開機**。
+- iOS 控制中心風格遙控面板：媒體播放（上一首 / 播放暫停 / 下一首）、系統音量控制（使用 Windows `SendInput` 擴充鍵碼）、以及含防誤觸二次確認的 **遠端待機（熄螢幕保連線隨時可喚醒重啟） / 喚醒螢幕 / 鎖定螢幕 / 關閉螢幕 / 深度睡眠 / 電腦關機（10 秒倒數可取消） / 重新開機**。
+- **無黑框背景常駐系統匣 + 開機自動連線**：支援一鍵設定開機自動啟動，開機與休眠喚醒自動重連 Cloudflare 加密通道，並支援 **ntfy.sh / Discord Webhook** 自動推播最新網址到 iPhone，內建 **Wake-on-LAN** MAC 位址查詢與 `enable_wol.bat`。
 
 ### 🎨 5. 原生 iOS 18 質感與互動小回饋
 - 支援 **深色 OLED / 清爽淺色模式** 一鍵切換、SF Symbols 風格精細圖示、懸浮毛玻璃底部導覽列。
