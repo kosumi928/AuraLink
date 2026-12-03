@@ -1236,6 +1236,47 @@
     }
   });
 
+  let shutdownCountdownTimer = null;
+  function startShutdownCountdown(label) {
+    let sec = 10;
+    const bar = $("#shutdownCancelBar");
+    const txt = $("#shutdownCountdownText");
+    bar.classList.remove("hidden");
+    txt.textContent = `${label}倒數 ${sec} 秒...`;
+    clearInterval(shutdownCountdownTimer);
+    shutdownCountdownTimer = setInterval(() => {
+      sec--;
+      if (sec <= 0) {
+        clearInterval(shutdownCountdownTimer);
+        txt.textContent = `正在執行${label}...`;
+        setTimeout(() => bar.classList.add("hidden"), 3000);
+      } else {
+        txt.textContent = `${label}倒數 ${sec} 秒...`;
+      }
+    }, 1000);
+  }
+
+  function clearShutdownCountdown() {
+    clearInterval(shutdownCountdownTimer);
+    $("#shutdownCancelBar").classList.add("hidden");
+  }
+
+  $("#btnCancelShutdown").addEventListener("click", async () => {
+    playTaptic("tap");
+    try {
+      const res = await apiFetch("/api/remote/action", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "cancel_shutdown" }),
+      });
+      clearShutdownCountdown();
+      playTaptic(res.ok ? "success" : "warn");
+      showToast(res.message, res.ok ? "success" : "warn", 2800);
+    } catch (e) {
+      showToast(e.message, "error");
+    }
+  });
+
   $$(".remote-btn").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const action = btn.dataset.action;
@@ -1253,8 +1294,11 @@
           playTaptic("error");
           showToast(res.message || "操作未成功", "warn", 3800);
         } else {
+          if (action === "shutdown") startShutdownCountdown("電腦關機");
+          else if (action === "restart") startShutdownCountdown("重新開機");
+          else if (action === "cancel_shutdown") clearShutdownCountdown();
           if (svgEl) showHudBurst(svgEl.outerHTML, btn.dataset.hud || res.message);
-          showToast(res.message || "已執行指令", "success", 1800);
+          showToast(res.message || "已執行指令", "success", 2400);
         }
       } catch (e) {
         playTaptic("error");

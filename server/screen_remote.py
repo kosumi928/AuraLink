@@ -4,6 +4,8 @@ import ctypes
 import ctypes.wintypes as wintypes
 import io
 import subprocess
+import threading
+import time
 from typing import Any
 
 import mss
@@ -11,9 +13,36 @@ from PIL import Image, ImageDraw, ImageGrab
 
 user32 = ctypes.windll.user32
 kernel32 = ctypes.windll.kernel32
+advapi32 = ctypes.windll.advapi32
 powrprof = ctypes.windll.powrprof
 
 CREATE_NO_WINDOW = 0x08000000
+
+# Properly type 64-bit Win32 API signatures so HWND / WPARAM / LPARAM never truncate
+user32.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+user32.PostMessageW.restype = wintypes.BOOL
+user32.SendNotifyMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+user32.SendNotifyMessageW.restype = wintypes.BOOL
+user32.GetForegroundWindow.restype = wintypes.HWND
+user32.GetDesktopWindow.restype = wintypes.HWND
+powrprof.SetSuspendState.argtypes = [wintypes.BOOLEAN, wintypes.BOOLEAN, wintypes.BOOLEAN]
+powrprof.SetSuspendState.restype = wintypes.BOOLEAN
+kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+kernel32.CloseHandle.restype = wintypes.BOOL
+advapi32.OpenProcessToken.argtypes = [wintypes.HANDLE, wintypes.DWORD, ctypes.POINTER(wintypes.HANDLE)]
+advapi32.OpenProcessToken.restype = wintypes.BOOL
+advapi32.LookupPrivilegeValueW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR, ctypes.c_void_p]
+advapi32.LookupPrivilegeValueW.restype = wintypes.BOOL
+advapi32.AdjustTokenPrivileges.argtypes = [
+    wintypes.HANDLE,
+    wintypes.BOOL,
+    ctypes.c_void_p,
+    wintypes.DWORD,
+    ctypes.c_void_p,
+    ctypes.c_void_p,
+]
+advapi32.AdjustTokenPrivileges.restype = wintypes.BOOL
 
 # Windows Virtual-Key Codes
 VK_MAP = {
@@ -78,6 +107,42 @@ class INPUT(ctypes.Structure):
     ]
 
 
+class LUID(ctypes.Structure):
+    _fields_ = [("LowPart", wintypes.DWORD), ("HighPart", wintypes.LONG)]
+
+
+class LUID_AND_ATTRIBUTES(ctypes.Structure):
+    _fields_ = [("Luid", LUID), ("Attributes", wintypes.DWORD)]
+
+
+class TOKEN_PRIVILEGES(ctypes.Structure):
+    _fields_ = [("PrivilegeCount", wintypes.DWORD), ("Privileges", LUID_AND_ATTRIBUTES * 1)]
+
+
+def _enable_shutdown_privilege() -> bool:
+    """Grant SeShutdownPrivilege to current process token (required for SetSuspendState on Windows)."""
+    TOKEN_ADJUST_PRIVILEGES = 0x0020
+    TOKEN_QUERY = 0x0008
+    SE_PRIVILEGE_ENABLED = 0x00000002
+
+    h_token = wintypes.HANDLE()
+    h_proc = kernel32.GetCurrentProcess()
+    if not advapi32.OpenProcessToken(h_proc, TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY, ctypes.byref(h_token)):
+        return False
+    try:
+        luid = LUID()
+        if not advapi32.LookupPrivilegeValueW(None, "SeShutdownPrivilege", ctypes.byref(luid)):
+            return False
+        tp = TOKEN_PRIVILEGES()
+        tp.PrivilegeCount = 1
+        tp.Privileges[0].Luid = luid
+        tp.Privileges[0].Attributes = SE_PRIVILEGE_ENABLED
+        ok = bool(advapi32.AdjustTokenPrivileges(h_token, False, ctypes.byref(tp), 0, None, None))
+        return ok and kernel32.GetLastError() == 0
+    finally:
+        kernel32.CloseHandle(h_token)
+
+
 def get_desktop_name() -> str:
     try:
         hdesk = user32.GetThreadDesktop(kernel32.GetCurrentThreadId())
@@ -119,6 +184,45 @@ def _send_vk(vk_code: int, repeat: int = 1) -> bool:
         sent = user32.SendInput(2, ctypes.byref(inputs), ctypes.sizeof(INPUT))
         sent_total += sent
     return sent_total > 0
+
+
+def _turn_off_display_async() -> None:
+    """Turn off monitors cleanly using properly typed 64-bit PostMessageW after a short delay."""
+    def _worker() -> None:
+        time.sleep(0.35)
+        HWND_BROADCAST = 0xFFFF
+        WM_SYSCOMMAND = 0x0112
+        SC_MONITORPOWER = 0xF170
+        MONITOR_OFF = 2
+        hwnd = user32.GetForegroundWindow() or user32.GetDesktopWindow()
+        if hwnd:
+            user32.PostMessageW(hwnd, WM_SYSCOMMAND, SC_MONITORPOWER, MONITOR_OFF)
+        user32.SendNotifyMessageW(HWND_BROADCAST, WM_SYSCOMMAND, SC_MONITORPOWER, MONITOR_OFF)
+
+    threading.Thread(target=_worker, daemon=True, name="DisplayOff").start()
+
+
+def _sleep_pc_async() -> None:
+    """Enable SeShutdownPrivilege and suspend PC to Sleep after HTTP response completes."""
+    def _worker() -> None:
+        time.sleep(0.5)
+        _enable_shutdown_privilege()
+        ok = bool(powrprof.SetSuspendState(False, False, False))
+        if not ok:
+            # Fallback via PowerShell .NET Application.SetSuspendState
+            subprocess.Popen(
+                [
+                    "powershell",
+                    "-NoProfile",
+                    "-WindowStyle",
+                    "Hidden",
+                    "-Command",
+                    "Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.Application]::SetSuspendState('Suspend', $false, $false)",
+                ],
+                creationflags=CREATE_NO_WINDOW,
+            )
+
+    threading.Thread(target=_worker, daemon=True, name="SleepPC").start()
 
 
 def list_monitors() -> list[dict[str, Any]]:
@@ -219,12 +323,12 @@ ACTION_LABELS = {
 
 def execute_remote_action(action: str, steps: int = 1) -> dict[str, Any]:
     action = action.strip().lower()
-    if not is_interactive_default_desktop() and action in VK_MAP:
+    if not is_interactive_default_desktop() and action in (*VK_MAP.keys(), "display_off", "lock"):
         return {
             "ok": False,
             "action": action,
             "isolated": True,
-            "message": "目前伺服器在隔離背景視窗中，請關閉後直接雙擊 start.bat 啟動才能控制音樂與音量！",
+            "message": "目前伺服器在隔離背景視窗中，請關閉後直接雙擊 start.bat 啟動才能控制電腦！",
         }
 
     if action in VK_MAP:
@@ -240,13 +344,52 @@ def execute_remote_action(action: str, steps: int = 1) -> dict[str, Any]:
         ok = bool(user32.LockWorkStation())
         return {"ok": ok, "action": action, "message": "已鎖定電腦螢幕" if ok else "鎖定失敗"}
 
-    if action == "sleep":
-        powrprof.SetSuspendState(False, True, False)
-        return {"ok": True, "action": action, "message": "已讓電腦進入睡眠模式"}
-
     if action == "display_off":
-        user32.SendMessageW(0xFFFF, 0x0112, 0xF170, 2)
-        return {"ok": True, "action": action, "message": "已關閉螢幕顯示"}
+        _turn_off_display_async()
+        return {"ok": True, "action": action, "message": "正在關閉電腦螢幕顯示"}
+
+    if action == "sleep":
+        _sleep_pc_async()
+        return {"ok": True, "action": action, "message": "電腦即將進入睡眠模式"}
+
+    if action == "shutdown":
+        proc = subprocess.run(
+            ["shutdown", "/s", "/t", "10", "/c", "AuraLink 遠端關機：電腦將在 10 秒後關機"],
+            capture_output=True,
+            text=True,
+            encoding="mbcs",
+            errors="replace",
+            creationflags=CREATE_NO_WINDOW,
+        )
+        if proc.returncode == 0:
+            return {"ok": True, "action": action, "message": "已排程關機：電腦將於 10 秒後關機（可點擊取消）"}
+        return {"ok": False, "action": action, "message": f"關機指令失敗：{(proc.stderr or proc.stdout).strip()}"}
+
+    if action == "restart":
+        proc = subprocess.run(
+            ["shutdown", "/r", "/t", "10", "/c", "AuraLink 遠端重啟：電腦將在 10 秒後重新開機"],
+            capture_output=True,
+            text=True,
+            encoding="mbcs",
+            errors="replace",
+            creationflags=CREATE_NO_WINDOW,
+        )
+        if proc.returncode == 0:
+            return {"ok": True, "action": action, "message": "已排程重新開機：電腦將於 10 秒後重啟（可點擊取消）"}
+        return {"ok": False, "action": action, "message": f"重新開機指令失敗：{(proc.stderr or proc.stdout).strip()}"}
+
+    if action == "cancel_shutdown":
+        proc = subprocess.run(
+            ["shutdown", "/a"],
+            capture_output=True,
+            text=True,
+            encoding="mbcs",
+            errors="replace",
+            creationflags=CREATE_NO_WINDOW,
+        )
+        if proc.returncode == 0:
+            return {"ok": True, "action": action, "message": "已成功取消排程中的關機 / 重新開機！"}
+        return {"ok": False, "action": action, "message": "目前沒有正在進行中的關機排程"}
 
     raise ValueError(f"不支援的遠端操作：{action}")
 

@@ -1,10 +1,19 @@
 {
   "name": "AuraLink",
   "display_name": "AuraLink — PC ↔ iPhone 監控與傳輸中心",
-  "version": "1.2.0",
-  "build": 3,
+  "version": "1.3.0",
+  "build": 4,
   "updated_at": "2026-12-03",
   "changelog": [
+    {
+      "version": "1.3.0",
+      "date": "2026-12-03",
+      "notes": [
+        "修復「關閉螢幕」功能：改用完整 64 位元型別定義的 PostMessageW + 非同步延遲觸發，避免 64 位元 Windows 訊息截斷或滑鼠回喚",
+        "修復「電腦睡眠」功能：自動向 Windows 申請 SeShutdownPrivilege 電源權限並支援 PowerShell .NET 備援，解決睡眠無反應問題",
+        "新增「電腦關機（10 秒倒數）」、「重新開機」與即時「取消關機」按鈕，誤觸 10 秒內可一鍵取消"
+      ]
+    },
     {
       "version": "1.2.0",
       "date": "2026-12-03",
@@ -23,13 +32,6 @@
         "修正 iPhone PWA 主畫面照片/檔案選取器相容性，並新增 8MB 自動分塊續傳（支援 4K 大影片突破 Cloudflare 100MB 限制）",
         "新增 iPhone「存到相簿 / 分享」原生分享按鈕，一鍵將電腦照片/影片存入 iPhone 相簿",
         "新增 Windows 桌面隔離偵測提示，協助確認螢幕擷取與媒體控制權限"
-      ]
-    },
-    {
-      "version": "1.0.0",
-      "date": "2026-12-03",
-      "notes": [
-        "即時硬體監控、電腦使用紀錄統計、即時螢幕預覽、雙向高速傳檔、QR Code 與 Cloudflare 外出遠端連線、PWA 無限更新架構"
       ]
     }
   ]
